@@ -46,8 +46,9 @@ This is a static site — deploy to Azure Static Web Apps, GitHub Pages, or any 
 
 ### Family Access
 
-All HTML pages except `babyphotoshoot.html` use the access gate in
-`js/site-access.js`. The Baby Shower pages use their own
+The galleries at `/babyphotoshoot` and `/colleagues` (including their `.html`
+URLs) are public and do not require a password. All other journey pages retain
+the access gate in `js/site-access.js`. The Baby Shower pages use their own
 `BABY_SHOWER_ACCESS_USERNAME` and `BABY_SHOWER_ACCESS_PASSWORD`; the remaining
 private pages use `SITE_ACCESS_USERNAME` and `SITE_ACCESS_PASSWORD`.
 `SITE_ACCESS_SECRET` signs the separate seven-day HttpOnly login cookies.
