@@ -7,11 +7,11 @@
       endpoint: '/api/journey/birthday-photos',
       eyebrow: 'Four months of love',
       title: 'Four Months of You',
-      subtitle: 'A little celebration for our biggest joy',
-      description: 'Celebrating four wonderful months of tiny smiles, warm cuddles, and a love that keeps growing.',
+      subtitle: 'Our little explorer, our whole world',
+      description: 'Waterfall views, winter skies, and the tiniest bundle of joy. A little family adventure to celebrate four beautiful months.',
       storyEyebrow: 'Our little one, growing every day',
-      storyTitle: 'Four months, countless reasons to smile',
-      story: 'From the smallest expressions to the sweetest giggles, every day brings something new to treasure. These are the memories from our little four-month birthday celebration.',
+      storyTitle: 'A little adventure, a big milestone',
+      story: 'From waterfall views to snowy cuddles, we took our favorite little person out into the world. Four months of tiny discoveries, warm embraces, and a love that makes every ordinary moment extraordinary.',
       galleryEyebrow: 'Little moments, forever memories',
       galleryTitle: 'The Four-Month Birthday Album',
       footer: 'Four months of you. A lifetime of love ahead.',
@@ -321,7 +321,8 @@
         document.head.appendChild(ogImage);
         if (albumName === '4-month-birthday') {
           const heroPhoto = document.getElementById('birthday-hero-photo');
-          const portrait = photos.filter(photo => !isVideo(photo))[1] || cover;
+          const portrait = photos.find(photo => photo.portrait && !isVideo(photo) && photo.url) ||
+            photos.filter(photo => !isVideo(photo))[1] || cover;
           heroPhoto.src = portrait.url;
           heroPhoto.alt = portrait.caption || 'Our four-month birthday celebration';
           document.getElementById('birthday-hero-frame').hidden = false;

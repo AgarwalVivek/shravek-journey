@@ -186,6 +186,16 @@ test("family metadata is ordered and only contains authenticated proxy URLs", as
   assert.equal(result.headers["Cache-Control"], "no-store");
 });
 
+test("curated birthday hero and portrait flags are preserved without changing photo order", async () => {
+  const f = fixture();
+  f.state.records[0].hero = true;
+  f.state.records[0].portrait = true;
+  const result = await f.invoke("birthday-photos", { headers: f.cookie() });
+  assert.equal(result.data.photos[0].hero, true);
+  assert.equal(result.data.photos[0].portrait, true);
+  assert.equal(result.data.photos[0].order, 1);
+});
+
 test("public all/photos responses never include birthday metadata", async () => {
   const f = fixture();
   const all = await f.invoke("all");

@@ -109,6 +109,17 @@ test("birthday gallery and lightbox display private image URLs and literal capti
   assert.equal(lightbox.querySelector(".album-lightbox__caption").textContent, "<script>not html</script>");
 });
 
+test("curated hero and portrait images do not rearrange the chronological gallery", async () => {
+  const f = await loadAlbum("/4-month-birthday", "", [
+    { album: "4-month-birthday", url: "/first.webp", type: "image" },
+    { album: "4-month-birthday", url: "/portrait.webp", type: "image", portrait: true },
+    { album: "4-month-birthday", url: "/hero.webp", type: "image", hero: true }
+  ]);
+  assert.equal(f.nodes.get("album-hero").properties["--album-hero-image"], 'url("/hero.webp")');
+  assert.equal(f.nodes.get("birthday-hero-photo").src, "/portrait.webp");
+  assert.equal(f.nodes.get("album-gallery").children[0].children[0].children[0].src, "/first.webp");
+});
+
 test("failed birthday requests show an error instead of reporting an empty album", async () => {
   const f = await loadAlbum("/4-month-birthday", "", [], 401);
   assert.equal(f.nodes.get("album-empty").hidden, false);

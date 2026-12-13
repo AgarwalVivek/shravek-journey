@@ -2105,6 +2105,8 @@ function birthdayPhotoView(photo) {
     album: BIRTHDAY_ALBUM,
     caption: photo.caption,
     order: photo.order,
+    hero: photo.hero === true,
+    portrait: photo.portrait === true,
     type: BIRTHDAY_MEDIA_TYPES[photo.blobName.split(".").pop()].startsWith("video/") ? "video" : "image",
     url: `/api/journey/birthday-photo?name=${encodeURIComponent(photo.blobName)}`
   };
