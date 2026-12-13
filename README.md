@@ -44,6 +44,40 @@ manifest. Sort the source folder by **Name** to preview the website sequence.
 
 This is a static site — deploy to Azure Static Web Apps, GitHub Pages, or any static host.
 
+### Four-Month Birthday
+
+The private album is at `/4-month-birthday` (also accessible through
+`/album.html?album=4-month-birthday`). It uses the existing family
+`SITE_ACCESS_USERNAME`, `SITE_ACCESS_PASSWORD` and `SITE_ACCESS_SECRET`, not the
+separate Baby Shower credentials.
+
+In **Admin > Photos > Four-Month Birthday (Private)**, select multiple JPEG,
+PNG, WebP or GIF images (up to 30 MB each) and MP4, MOV or WebM videos (up to
+128 MB each), optionally enter a shared caption, and upload. Each batch is
+uploaded in natural filename order; later batches
+appear after earlier ones. Successfully saved files are skipped if a partial
+batch is retried. The private gallery also supports permanently deleting photos.
+
+The API uses `STORAGE_CONNECTION_STRING` to create the private
+`private-birthday-photos` container on first upload. The storage credentials must
+allow container creation, reads, writes and deletes; the storage account's Blob
+CORS settings must permit `PUT` from the site's origin, as for existing hero
+uploads. Do not enable public access on this container. The API refuses to use
+it if public access is enabled. Do not upload these images to the public
+`photos` container or use the generic Add Photo / Bulk Photo Manager.
+
+Birthday metadata is kept separately from public photo records. Both the
+metadata and image endpoints require family login or admin authorization;
+media responses are proxied through the API with `private, no-store` caching.
+Video playback supports authenticated byte ranges, bounded to 8 MB per range
+request, so clips can start playing and seek without loading the complete file.
+Direct blob URLs cannot be read anonymously; upload links grant only temporary
+write/create access. An interrupted upload may leave an unlisted private blob.
+This feature requires the Azure API and storage, not a static-only host.
+
+Run the API regression tests with `cd api; npm test`. Deploy both the site and
+API changes before uploading birthday photos.
+
 ### Family Access
 
 The galleries at `/babyphotoshoot` and `/colleagues` (including their `.html`

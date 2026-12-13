@@ -6,7 +6,8 @@
     "node": "~22"
   },
   "scripts": {
-    "build": "echo No build needed"
+    "build": "echo No build needed",
+    "test": "node --test journey/birthday.test.js journey/birthday-ui.test.js"
   },
   "dependencies": {
     "@azure/communication-email": "^1.1.0",

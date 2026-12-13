@@ -193,6 +193,24 @@
       <!-- PHOTOS TAB -->
       <section class="tab-pane" id="tab-photos">
         <h1 class="admin-title">Photo Gallery</h1>
+        <div class="admin-card">
+          <h2 class="admin-card__title">Four-Month Birthday (Private)</h2>
+          <p class="admin-hint">Upload photos and videos here, not to the public photos container. Family login is required to view this album and its media.</p>
+          <p><a href="/4-month-birthday" target="_blank" rel="noopener">Open the birthday album</a></p>
+          <form id="birthday-upload-form">
+            <div class="form-group">
+              <label for="birthday-files">Photos (JPEG, PNG, WebP, GIF; up to 30 MB) and videos (MP4, MOV, WebM; up to 128 MB)</label>
+              <input type="file" id="birthday-files" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple required />
+            </div>
+            <div class="form-group">
+              <label for="birthday-caption">Caption (optional)</label>
+              <input type="text" id="birthday-caption" maxlength="300" placeholder="A little celebration, a lot of love" />
+            </div>
+            <button type="submit" id="birthday-upload-submit" class="btn btn--dark" style="width:auto;padding:0.6rem 1.5rem">Upload Birthday Photos</button>
+          </form>
+          <p id="birthday-upload-status" class="admin-hint" role="status" aria-live="polite"></p>
+          <div id="birthday-photos" class="photo-admin-grid"></div>
+        </div>
         <div class="admin-toolbar">
           <button class="btn btn--dark" style="width:auto;padding:0.6rem 1.5rem" onclick="showForm('photos')">+ Add Photo</button>
         </div>

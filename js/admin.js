@@ -31,6 +31,7 @@
     loadCategory('travel');
     loadCategory('baby');
     loadPhotos();
+    loadBirthdayPhotos();
     loadEvents();
   }
 
@@ -1094,6 +1095,135 @@
   };
 
   // ─── Photos ──────────────────────────────────────────────
+  let pendingBirthdayFiles = [];
+  const birthdayFiles = document.getElementById('birthday-files');
+  const birthdayForm = document.getElementById('birthday-upload-form');
+  const birthdayStatus = document.getElementById('birthday-upload-status');
+  birthdayFiles.addEventListener('change', () => {
+    pendingBirthdayFiles = Array.from(birthdayFiles.files).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    birthdayStatus.textContent = '';
+  });
+
+  async function loadBirthdayPhotos() {
+    const list = document.getElementById('birthday-photos');
+    try {
+      const response = await fetch(API + '/birthday-photos', { headers: adminHeaders(), cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Unable to load birthday photos.');
+      list.replaceChildren();
+      if (!result.photos.length) {
+        list.textContent = 'No birthday photos yet.';
+        return;
+      }
+      result.photos.forEach(photo => {
+        const card = document.createElement('div');
+        card.className = 'photo-admin-card';
+        const image = document.createElement(photo.type === 'video' ? 'video' : 'img');
+        image.src = photo.url;
+        image.alt = photo.caption || 'Four-month birthday memory';
+        if (photo.type === 'video') {
+          image.controls = true;
+          image.preload = 'metadata';
+          image.playsInline = true;
+        } else {
+          image.loading = 'lazy';
+        }
+        const body = document.createElement('div');
+        body.className = 'photo-admin-card__body';
+        const caption = document.createElement('p');
+        caption.textContent = image.alt;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', async () => {
+          if (!confirm('Permanently delete this birthday photo?')) return;
+          remove.disabled = true;
+          try {
+            const response = await fetch(API + '/birthday-photos?id=' + encodeURIComponent(photo.id), {
+              method: 'DELETE', headers: adminHeaders()
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'Unable to delete birthday photo.');
+            birthdayStatus.textContent = 'Birthday photo deleted.';
+            await loadBirthdayPhotos();
+          } catch (error) {
+            birthdayStatus.textContent = error.message;
+            remove.disabled = false;
+          }
+        });
+        body.append(caption, remove);
+        card.append(image, body);
+        list.appendChild(card);
+      });
+    } catch (error) {
+      list.textContent = error.message || 'Unable to load birthday photos.';
+    }
+  }
+
+  birthdayForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = document.getElementById('birthday-upload-submit');
+    const caption = document.getElementById('birthday-caption');
+    if (!pendingBirthdayFiles.length) {
+      birthdayStatus.textContent = 'Select birthday photos first.';
+      return;
+    }
+    const invalid = pendingBirthdayFiles.find(file =>
+      !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', 'video/webm'].includes(file.type) ||
+      !/\.(jpe?g|png|webp|gif|mp4|mov|webm)$/i.test(file.name) || !file.size ||
+      file.size > (file.type.startsWith('video/') ? 128 : 30) * 1024 * 1024);
+    if (invalid) {
+      birthdayStatus.textContent = `${invalid.name}: choose a supported photo up to 30 MB or video up to 128 MB.`;
+      return;
+    }
+    submit.disabled = true;
+    birthdayFiles.disabled = true;
+    caption.disabled = true;
+    const total = pendingBirthdayFiles.length;
+    let completed = 0;
+    try {
+      while (pendingBirthdayFiles.length) {
+        const file = pendingBirthdayFiles[0];
+        birthdayStatus.textContent = `Uploading ${completed + 1} of ${total}: ${file.name}`;
+        const response = await fetch(API + '/upload-url', {
+          method: 'POST',
+          headers: adminHeaders(),
+          body: JSON.stringify({ album: '4-month-birthday', fileName: file.name, contentType: file.type })
+        });
+        const upload = await response.json();
+        if (!response.ok || !upload.success) throw new Error(upload.error || 'Unable to prepare private upload.');
+        const stored = await fetch(upload.uploadUrl, {
+          method: 'PUT',
+          headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': file.type },
+          body: file
+        });
+        if (!stored.ok) throw new Error(`Storage upload failed (${stored.status}).`);
+        const saved = await fetch(API + '/birthday-photos', {
+          method: 'POST',
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            blobName: upload.blobName,
+            caption: caption.value.trim(),
+            order: Date.now()
+          })
+        });
+        const result = await saved.json();
+        if (!saved.ok || !result.success) throw new Error(result.error || 'Unable to save birthday photo.');
+        pendingBirthdayFiles.shift();
+        completed++;
+      }
+      birthdayStatus.textContent = `${completed} birthday ${completed === 1 ? 'photo' : 'photos'} uploaded privately.`;
+      birthdayForm.reset();
+    } catch (error) {
+      birthdayStatus.textContent = `${completed} of ${total} uploaded. ${error.message} Retry to upload the remaining ${pendingBirthdayFiles.length}.`;
+    } finally {
+      submit.disabled = false;
+      birthdayFiles.disabled = false;
+      caption.disabled = false;
+      await loadBirthdayPhotos();
+    }
+  });
+
   async function loadPhotos() {
     const list = document.getElementById('list-photos');
     if (!list) return;

@@ -1,6 +1,14 @@
 {
   "routes": [
     {
+      "route": "/4-month-birthday",
+      "rewrite": "/album.html"
+    },
+    {
+      "route": "/4-month-birthday/",
+      "rewrite": "/album.html"
+    },
+    {
       "route": "/gender-reveal",
       "rewrite": "/album.html"
     },

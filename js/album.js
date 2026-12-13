@@ -2,6 +2,24 @@
   'use strict';
 
   const albumConfigs = {
+    '4-month-birthday': {
+      path: '/4-month-birthday',
+      endpoint: '/api/journey/birthday-photos',
+      eyebrow: 'Four months of love',
+      title: 'Four Months of You',
+      subtitle: 'A little celebration for our biggest joy',
+      description: 'Celebrating four wonderful months of tiny smiles, warm cuddles, and a love that keeps growing.',
+      storyEyebrow: 'Our little one, growing every day',
+      storyTitle: 'Four months, countless reasons to smile',
+      story: 'From the smallest expressions to the sweetest giggles, every day brings something new to treasure. These are the memories from our little four-month birthday celebration.',
+      galleryEyebrow: 'Little moments, forever memories',
+      galleryTitle: 'The Four-Month Birthday Album',
+      footer: 'Four months of you. A lifetime of love ahead.',
+      accent: '#b96580',
+      accentSoft: '#f3bfd0',
+      panel: '#f5e9ec',
+      dark: '#1c1418'
+    },
     'gender-reveal': {
       path: '/gender-reveal',
       eyebrow: 'February 2026 · Our Gender Reveal',
@@ -72,7 +90,7 @@
     }
   };
 
-  const pathAlbum = Object.entries(albumConfigs).find(([, config]) => config.path === window.location.pathname);
+  const pathAlbum = Object.entries(albumConfigs).find(([, config]) => config.path === window.location.pathname.replace(/\/$/, ''));
   const queryAlbum = new URLSearchParams(window.location.search).get('album');
   const albumName = (pathAlbum && pathAlbum[0]) || queryAlbum || '';
   const genericTitle = albumName
@@ -259,7 +277,7 @@
     applyConfig();
 
     try {
-      const response = await fetch(`/api/journey/photos?album=${encodeURIComponent(albumName)}`, {
+      const response = await fetch(config.endpoint || `/api/journey/photos?album=${encodeURIComponent(albumName)}`, {
         credentials: 'same-origin',
         cache: 'no-store'
       });
@@ -292,8 +310,8 @@
         smoothProgress.set(Math.round((completed / initialImages.length) * 100));
         status.textContent = completed < initialImages.length ? 'Bringing the first memories into focus' : 'Setting the story in place';
       }));
-      renderGallery();
     }
+    renderGallery();
 
     await smoothProgress.complete();
     status.textContent = 'Your story is ready';

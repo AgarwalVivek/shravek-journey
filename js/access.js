@@ -15,12 +15,18 @@
     returnPath === '/babyshower' ||
     returnPath === '/babyshower-memories.html' ||
     returnPath === '/babyshower-memories';
+  const birthdayAccess = returnPath === '/4-month-birthday' || returnPath === '/4-month-birthday/';
 
   if (babyShowerAccess) {
     document.getElementById('site-access-eyebrow').textContent = 'Private Baby Shower memories';
     document.getElementById('site-access-title').textContent = 'Baby Shower access';
     document.getElementById('site-access-intro').textContent = 'Enter the Baby Shower username and password shared with you.';
     submit.textContent = 'Open Baby Shower Memories';
+  } else if (birthdayAccess) {
+    document.getElementById('site-access-eyebrow').textContent = 'Private family memories';
+    document.getElementById('site-access-title').textContent = 'Four-Month Birthday';
+    document.getElementById('site-access-intro').textContent = 'Enter the family username and password shared with you to see the birthday photos.';
+    submit.textContent = 'Open Birthday Photos';
   }
 
   form.addEventListener('submit', async event => {
@@ -48,7 +54,7 @@
     } catch (requestError) {
       error.textContent = requestError.message || 'Unable to sign in. Please try again.';
       submit.disabled = false;
-      submit.textContent = babyShowerAccess ? 'Open Baby Shower Memories' : 'Enter Our Journey';
+      submit.textContent = babyShowerAccess ? 'Open Baby Shower Memories' : birthdayAccess ? 'Open Birthday Photos' : 'Enter Our Journey';
     }
   });
 

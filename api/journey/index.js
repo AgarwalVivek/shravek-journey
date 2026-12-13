@@ -33,6 +33,23 @@ const SITE_ACCESS_COOKIE = "shravek_family_access";
 const BABY_SHOWER_ACCESS_COOKIE = "shravek_babyshower_access";
 const SITE_ACCESS_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 const BABY_SHOWER_INVITE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+const BIRTHDAY_ALBUM = "4-month-birthday";
+const BIRTHDAY_CATEGORY = "birthday-photo";
+const BIRTHDAY_CONTAINER = "private-birthday-photos";
+const BIRTHDAY_MAX_BYTES = 30 * 1024 * 1024;
+const BIRTHDAY_VIDEO_MAX_BYTES = 128 * 1024 * 1024;
+const BIRTHDAY_RANGE_BYTES = 8 * 1024 * 1024;
+const BIRTHDAY_MEDIA_TYPES = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm"
+};
+const BIRTHDAY_BLOB_PATTERN = /^4-month-birthday\/[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif|mp4|mov|webm)$/;
 
 function getSiteAccessConfig() {
   const username = process.env.SITE_ACCESS_USERNAME;
@@ -513,6 +530,16 @@ module.exports = async function (context, req) {
         if (req.method === "DELETE") return await handleDeletePhoto(context, req);
         break;
 
+      case "birthday-photos":
+        if (req.method === "GET" || req.method === "POST" || req.method === "DELETE") {
+          return await handleBirthdayPhotos(context, req);
+        }
+        break;
+
+      case "birthday-photo":
+        if (req.method === "GET") return await handleBirthdayPhoto(context, req);
+        break;
+
       case "timeline":
         if (req.method === "GET") return await handleGetByCategory(context, "timeline");
         if (req.method === "POST") return await handleAddItem(context, req, "timeline");
@@ -656,7 +683,7 @@ module.exports = async function (context, req) {
     context.log.error("API error:", error.message, error.stack);
     context.res = {
       status: 500,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       body: JSON.stringify({ success: false, error: error.message })
     };
   }
@@ -808,6 +835,11 @@ async function handleDeleteItem(context, req) {
   const id = req.query && req.query.id;
   const category = req.query && req.query.category;
 
+  if (category === BIRTHDAY_CATEGORY) {
+    birthdayResponse(context, 400, { success: false, error: "Use the private birthday photos endpoint." });
+    return;
+  }
+
   if (!id || !category) {
     context.res = {
       status: 400,
@@ -832,6 +864,11 @@ async function handleDeleteItem(context, req) {
 async function handleUpdateItem(context, req) {
   const body = req.body || {};
   const { id, category } = body;
+
+  if (category === BIRTHDAY_CATEGORY) {
+    birthdayResponse(context, 400, { success: false, error: "Use the private birthday photos endpoint." });
+    return;
+  }
 
   if (!id || !category) {
     context.res = {
@@ -2030,11 +2067,177 @@ async function savePhotoWithAlbum(context, url, caption, album, aiTags, faceCoun
 
 // --- Blob Upload SAS URL Generator ---
 
+function birthdayResponse(context, status, body) {
+  context.res = {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    body: JSON.stringify(body)
+  };
+}
+
+async function requireBirthdayViewer(context, req) {
+  const config = getSiteAccessConfig();
+  if (verifySiteAccessToken(getCookies(req)[SITE_ACCESS_COOKIE], config.secret, "family", config.username)) {
+    return true;
+  }
+  if (req.headers && (req.headers.authorization || req.headers["x-admin-token"])) {
+    return Boolean(await requireAdmin(context, req));
+  }
+  birthdayResponse(context, 401, { success: false, error: "Family login is required to view birthday photos." });
+  return false;
+}
+
+async function getBirthdayContainer(create = false) {
+  const connectionString = process.env.STORAGE_CONNECTION_STRING;
+  if (!connectionString) throw new Error("Storage is not configured.");
+  const container = BlobServiceClient.fromConnectionString(connectionString).getContainerClient(BIRTHDAY_CONTAINER);
+  if (create) await container.createIfNotExists();
+  const properties = await container.getProperties();
+  if (properties.blobPublicAccess) {
+    throw new Error("Birthday photo storage must have public access disabled.");
+  }
+  return container;
+}
+
+function birthdayPhotoView(photo) {
+  return {
+    id: photo.id,
+    album: BIRTHDAY_ALBUM,
+    caption: photo.caption,
+    order: photo.order,
+    type: BIRTHDAY_MEDIA_TYPES[photo.blobName.split(".").pop()].startsWith("video/") ? "video" : "image",
+    url: `/api/journey/birthday-photo?name=${encodeURIComponent(photo.blobName)}`
+  };
+}
+
+async function handleBirthdayPhotos(context, req) {
+  if (req.method === "GET") {
+    if (!await requireBirthdayViewer(context, req)) return;
+    const { resources } = await getContainer().items.query({
+      query: "SELECT * FROM c WHERE c.category = @cat",
+      parameters: [{ name: "@cat", value: BIRTHDAY_CATEGORY }]
+    }).fetchAll();
+    resources.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    birthdayResponse(context, 200, { success: true, photos: resources.map(birthdayPhotoView) });
+    return;
+  }
+
+  if (!await requireAdmin(context, req)) return;
+  if (req.method === "DELETE") {
+    const id = req.query && req.query.id;
+    if (!id || typeof id !== "string") {
+      birthdayResponse(context, 400, { success: false, error: "Photo ID is required." });
+      return;
+    }
+    const item = getContainer().item(id, BIRTHDAY_CATEGORY);
+    let photo;
+    try {
+      ({ resource: photo } = await item.read());
+    } catch (error) {
+      if (error.code !== 404 && error.statusCode !== 404) throw error;
+    }
+    if (!photo) {
+      birthdayResponse(context, 404, { success: false, error: "Birthday photo not found." });
+      return;
+    }
+    const container = await getBirthdayContainer();
+    await container.getBlockBlobClient(photo.blobName).deleteIfExists();
+    await item.delete();
+    birthdayResponse(context, 200, { success: true });
+    return;
+  }
+
+  const { blobName, caption = "", order = 0 } = req.body || {};
+  if (typeof blobName !== "string" || !BIRTHDAY_BLOB_PATTERN.test(blobName) ||
+      typeof caption !== "string" || caption.length > 300 ||
+      !Number.isSafeInteger(order) || order < 0) {
+    birthdayResponse(context, 400, { success: false, error: "A valid birthday upload, caption (up to 300 characters), and nonnegative integer order are required." });
+    return;
+  }
+  const container = await getBirthdayContainer();
+  const properties = await container.getBlockBlobClient(blobName).getProperties();
+  const extension = blobName.split(".").pop();
+  const contentType = BIRTHDAY_MEDIA_TYPES[extension];
+  const maxBytes = contentType.startsWith("video/") ? BIRTHDAY_VIDEO_MAX_BYTES : BIRTHDAY_MAX_BYTES;
+  if (!properties.contentLength || properties.contentLength > maxBytes || properties.contentType !== contentType) {
+    birthdayResponse(context, 400, { success: false, error: "Choose a supported photo up to 30 MB or video up to 128 MB." });
+    return;
+  }
+  const photo = {
+    id: `birthday_${blobName.split("/").pop()}`,
+    category: BIRTHDAY_CATEGORY,
+    album: BIRTHDAY_ALBUM,
+    blobName,
+    caption: caption.trim(),
+    order,
+    createdAt: new Date().toISOString()
+  };
+  await getContainer().items.upsert(photo);
+  birthdayResponse(context, 200, { success: true, photo: birthdayPhotoView(photo) });
+}
+
+async function handleBirthdayPhoto(context, req) {
+  if (!await requireBirthdayViewer(context, req)) return;
+  const name = req.query && req.query.name;
+  if (typeof name !== "string" || !BIRTHDAY_BLOB_PATTERN.test(name)) {
+    birthdayResponse(context, 400, { success: false, error: "Invalid birthday photo." });
+    return;
+  }
+  try {
+    const container = await getBirthdayContainer();
+    const blob = container.getBlockBlobClient(name);
+    const properties = await blob.getProperties();
+    const contentType = BIRTHDAY_MEDIA_TYPES[name.split(".").pop()];
+    const maxBytes = contentType.startsWith("video/") ? BIRTHDAY_VIDEO_MAX_BYTES : BIRTHDAY_MAX_BYTES;
+    if (!properties.contentLength || properties.contentLength > maxBytes || properties.contentType !== contentType) {
+      birthdayResponse(context, 400, { success: false, error: "Invalid birthday media type or size." });
+      return;
+    }
+    const total = properties.contentLength;
+    let start = 0;
+    let end = total - 1;
+    const range = req.headers && (req.headers.range || req.headers.Range);
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match && (match[1] || match[2])) {
+        start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2]));
+        end = match[1] && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+      }
+      if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) ||
+          !Number.isSafeInteger(end) || start >= total || end < start || (!match[1] && Number(match[2]) === 0)) {
+        birthdayResponse(context, 416, { success: false, error: "Requested media range is not satisfiable." });
+        context.res.headers["Content-Range"] = `bytes */${total}`;
+        return;
+      }
+      end = Math.min(end, start + BIRTHDAY_RANGE_BYTES - 1);
+    }
+    const body = await blob.downloadToBuffer(start, end - start + 1, {
+      conditions: { ifMatch: properties.etag }
+    });
+    context.res = {
+      status: range ? 206 : 200,
+      headers: {
+        "Content-Type": contentType,
+        "Content-Length": String(body.length),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Accept-Ranges": "bytes",
+        ...(range ? { "Content-Range": `bytes ${start}-${end}/${total}` } : {})
+      },
+      body,
+      isRaw: true
+    };
+  } catch (error) {
+    if (error.statusCode !== 404 && error.code !== 404) throw error;
+    birthdayResponse(context, 404, { success: false, error: "Birthday photo not found." });
+  }
+}
+
 async function handleGetUploadUrl(context, req) {
   const admin = await requireAdmin(context, req);
   if (!admin) return;
 
-  const { fileName, contentType, folder } = req.body || {};
+  const { fileName, contentType, folder, album } = req.body || {};
   if (!fileName) {
     context.res = { status: 400, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ success: false, error: "fileName is required." }) };
     return;
@@ -2054,10 +2257,19 @@ async function handleGetUploadUrl(context, req) {
   });
   const accountName = parts["AccountName"];
   const accountKey = parts["AccountKey"];
-  const containerName = "photos";
+  const birthday = album === BIRTHDAY_ALBUM;
+  const extension = typeof fileName === "string" ? fileName.split(".").pop().toLowerCase() : "";
+  if (birthday && (!Object.hasOwn(BIRTHDAY_MEDIA_TYPES, extension) || contentType !== BIRTHDAY_MEDIA_TYPES[extension])) {
+    birthdayResponse(context, 400, { success: false, error: "Choose a JPEG, PNG, WebP or GIF photo, or an MP4, MOV or WebM video." });
+    return;
+  }
+  const containerName = birthday ? BIRTHDAY_CONTAINER : "photos";
+  if (birthday) await getBirthdayContainer(true);
 
   const credential = new StorageSharedKeyCredential(accountName, accountKey);
-  const blobName = folder ? `${folder}/${fileName}` : fileName;
+  const blobName = birthday
+    ? `${BIRTHDAY_ALBUM}/${crypto.randomUUID()}.${extension}`
+    : folder ? `${folder}/${fileName}` : fileName;
 
   // Generate SAS token valid for 10 minutes
   const startsOn = new Date();
@@ -2077,8 +2289,8 @@ async function handleGetUploadUrl(context, req) {
 
   context.res = {
     status: 200,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ success: true, uploadUrl, blobUrl })
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    body: JSON.stringify({ success: true, uploadUrl, blobUrl, ...(birthday ? { blobName } : {}) })
   };
 }
 
