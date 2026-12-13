@@ -82,9 +82,8 @@ async function loadAlbum(pathname, search = "", photos = [], status = 200) {
 
 test("canonical, trailing-slash and query birthday URLs all use the protected API", async () => {
   const routes = JSON.parse(fs.readFileSync(path.join(root, "staticwebapp.config.json"), "utf8")).routes;
-  for (const pathname of ["/4-month-birthday", "/4-month-birthday/"]) {
-    assert.equal(routes.find(route => route.route === pathname).rewrite, "/album.html");
-  }
+  assert.equal(routes.find(route => route.route === "/4-month-birthday").rewrite, "/album.html");
+  assert.equal(new Set(routes.map(route => route.route.replace(/\/$/, ""))).size, routes.length);
   for (const [pathname, search] of [
     ["/4-month-birthday", ""], ["/4-month-birthday/", ""], ["/album.html", "?album=4-month-birthday"]
   ]) {

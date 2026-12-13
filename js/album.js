@@ -125,6 +125,7 @@
   const smoothProgress = window.createSmoothProgress(progressBar);
   let photos = [];
   let activeIndex = 0;
+  let mediaFilter = 'all';
 
   function setText(id, value) {
     const element = document.getElementById(id);
@@ -132,6 +133,18 @@
   }
 
   function applyConfig() {
+    if (albumName === '4-month-birthday') {
+      document.body.classList.add('birthday-album');
+      ['birthday-hero-number', 'birthday-hero-scroll', 'birthday-keepsake', 'birthday-story-flower', 'birthday-stats', 'birthday-filters'].forEach(id => {
+        document.getElementById(id).hidden = false;
+      });
+      const filters = document.querySelectorAll('[data-album-filter]');
+      filters.forEach(button => button.addEventListener('click', () => {
+        mediaFilter = button.dataset.albumFilter;
+        filters.forEach(filter => filter.setAttribute('aria-pressed', String(filter === button)));
+        renderGallery();
+      }));
+    }
     document.documentElement.style.setProperty('--album-accent', config.accent);
     document.documentElement.style.setProperty('--album-accent-soft', config.accentSoft);
     document.documentElement.style.setProperty('--album-panel', config.panel);
@@ -213,13 +226,18 @@
   }
 
   function renderGallery() {
-    if (!photos.length) {
+    gallery.replaceChildren();
+    const visiblePhotos = photos.map((photo, index) => ({ photo, index })).filter(({ photo }) =>
+      mediaFilter === 'all' || (isVideo(photo) ? 'video' : 'image') === mediaFilter);
+    if (!visiblePhotos.length) {
+      if (photos.length) emptyState.textContent = `No ${mediaFilter === 'video' ? 'videos' : 'photographs'} in this chapter yet.`;
       emptyState.hidden = false;
       return;
     }
+    emptyState.hidden = true;
 
     const fragment = document.createDocumentFragment();
-    photos.forEach((photo, index) => {
+    visiblePhotos.forEach(({ photo, index }) => {
       const button = document.createElement('button');
       const caption = cleanCaption(photo, index);
       button.type = 'button';
@@ -293,13 +311,25 @@
     }
 
     if (photos.length) {
-      const cover = photos.find(photo => !isVideo(photo) && photo.url);
+      const cover = photos.find(photo => photo.hero && !isVideo(photo) && photo.url) ||
+        photos.find(photo => !isVideo(photo) && photo.url);
       if (cover) {
         document.getElementById('album-hero').style.setProperty('--album-hero-image', `url("${cover.url}")`);
         const ogImage = document.createElement('meta');
         ogImage.setAttribute('property', 'og:image');
         ogImage.content = cover.url;
         document.head.appendChild(ogImage);
+        if (albumName === '4-month-birthday') {
+          const heroPhoto = document.getElementById('birthday-hero-photo');
+          const portrait = photos.filter(photo => !isVideo(photo))[1] || cover;
+          heroPhoto.src = portrait.url;
+          heroPhoto.alt = portrait.caption || 'Our four-month birthday celebration';
+          document.getElementById('birthday-hero-frame').hidden = false;
+        }
+      }
+      if (albumName === '4-month-birthday') {
+        setText('birthday-photo-total', String(photos.filter(photo => !isVideo(photo)).length));
+        setText('birthday-video-total', String(photos.filter(isVideo).length));
       }
       setText('album-photo-count', `${photos.length} ${photos.length === 1 ? 'memory' : 'memories'} in this chapter`);
       const initialImages = photos.filter(photo => !isVideo(photo)).slice(0, window.matchMedia('(max-width: 900px)').matches ? 2 : 5);

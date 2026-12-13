@@ -50,6 +50,9 @@ The private album is at `/4-month-birthday` (also accessible through
 `/album.html?album=4-month-birthday`). It uses the existing family
 `SITE_ACCESS_USERNAME`, `SITE_ACCESS_PASSWORD` and `SITE_ACCESS_SECRET`, not the
 separate Baby Shower credentials.
+It has a birthday-specific full-photo hero, portrait keepsake, memory counters,
+and photo/film filters. The hero uses the first album photograph and the framed
+portrait uses the next, without exposing public image URLs.
 
 In **Admin > Photos > Four-Month Birthday (Private)**, select multiple JPEG,
 PNG, WebP or GIF images (up to 30 MB each) and MP4, MOV or WebM videos (up to

@@ -19,6 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/album.css" />
+  <link rel="stylesheet" href="css/birthday.css" />
 </head>
 <body>
   <div class="album-preloader" id="album-preloader" role="status" aria-live="polite">
@@ -44,6 +45,7 @@
 
   <main>
     <header class="album-hero" id="album-hero">
+      <div class="birthday-hero__number birthday-only" id="birthday-hero-number" aria-hidden="true" hidden>04</div>
       <div class="album-hero__content">
         <p class="album-eyebrow" id="album-eyebrow">A chapter in our story</p>
         <h1 id="album-title">Our Memories</h1>
@@ -55,13 +57,31 @@
         </div>
         <p class="album-share-status" id="album-share-status" aria-live="polite"></p>
       </div>
+      <figure class="birthday-hero__frame" id="birthday-hero-frame" hidden>
+        <img id="birthday-hero-photo" alt="A little moment from our four-month celebration" decoding="async" />
+        <figcaption>Our sweetest little chapter.</figcaption>
+        <span class="birthday-hero__seal" aria-label="Four months of love">four<br /><em>months</em><br />of love</span>
+      </figure>
+      <a class="birthday-hero__scroll birthday-only" id="birthday-hero-scroll" href="#birthday-story" hidden>A little more of our story <span aria-hidden="true">&#8595;</span></a>
     </header>
 
-    <section class="album-story" aria-labelledby="album-story-title">
+    <div class="birthday-keepsake birthday-only" id="birthday-keepsake" hidden>
+      <span>Four tiny months</span><span aria-hidden="true">&#10022;</span>
+      <span>A whole world of love</span><span aria-hidden="true">&#10022;</span>
+      <span>Our favorite little person</span>
+    </div>
+
+    <section class="album-story" id="birthday-story" aria-labelledby="album-story-title">
+      <span class="birthday-story__flower birthday-only" id="birthday-story-flower" aria-hidden="true" hidden>&#10047;</span>
       <p class="album-eyebrow" id="album-story-eyebrow">The story behind the photographs</p>
       <h2 id="album-story-title">A day worth remembering</h2>
       <p id="album-story-description">Every photograph holds a small piece of the people, places, and feelings that made this chapter ours.</p>
       <p class="album-story__count" id="album-photo-count"></p>
+      <div class="birthday-stats birthday-only" id="birthday-stats" hidden>
+        <div><strong>04</strong><span>months of magic</span></div>
+        <div><strong id="birthday-photo-total">0</strong><span>little snapshots</span></div>
+        <div><strong id="birthday-video-total">0</strong><span>moments in motion</span></div>
+      </div>
     </section>
 
     <section class="album-gallery-section" id="gallery" aria-labelledby="album-gallery-title">
@@ -69,6 +89,11 @@
         <p class="album-eyebrow" id="album-gallery-eyebrow">Every moment, kept close</p>
         <h2 id="album-gallery-title">The Complete Album</h2>
         <p>Select any photograph or video to see the complete, uncropped memory.</p>
+      </div>
+      <div class="birthday-filters birthday-only" id="birthday-filters" role="group" aria-label="Filter birthday memories" hidden>
+        <button type="button" data-album-filter="all" aria-pressed="true">All the memories</button>
+        <button type="button" data-album-filter="image" aria-pressed="false">Photographs</button>
+        <button type="button" data-album-filter="video" aria-pressed="false">Little films</button>
       </div>
       <div class="album-gallery" id="album-gallery"></div>
       <p class="album-empty" id="album-empty" hidden>No photographs have been added to this chapter yet.</p>
