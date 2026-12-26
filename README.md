@@ -82,6 +82,23 @@ This feature requires the Azure API and storage, not a static-only host.
 Run the API regression tests with `cd api; npm test`. Deploy both the site and
 API changes before uploading birthday photos.
 
+### Avika's First Christmas
+
+`/first-christmas` (`firstchristmas.html`) is a separate, unlisted page: it is
+not linked from the site and anyone with the link can view it without logging
+in. Visitors can open each photo full screen, download it as a full-quality
+JPEG, or download every photo as one ZIP.
+
+To publish or replace the photos from a folder of camera JPEGs:
+
+```powershell
+.\sync-first-christmas.ps1 -SourcePath 'C:\path\to\christmas-photos'
+```
+
+The script strips camera/GPS metadata, creates thumbnail, viewing and download
+sizes, uploads them and the ZIP under `first-christmas-2026/` in the public
+`photos` container, and regenerates `js/firstchristmas-media.js`.
+
 ### Family Access
 
 The galleries at `/babyphotoshoot` and `/colleagues` (including their `.html`

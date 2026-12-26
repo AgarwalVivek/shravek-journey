@@ -5,6 +5,10 @@
       "rewrite": "/album.html"
     },
     {
+      "route": "/first-christmas",
+      "rewrite": "/firstchristmas.html"
+    },
+    {
       "route": "/gender-reveal",
       "rewrite": "/album.html"
     },

@@ -26,6 +26,8 @@ class Element {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(name, value) { this[name] = value; }
+  removeAttribute(name) { delete this[name]; }
+  pause() { this.paused = true; }
   querySelector(name) {
     if (!this.selectors.has(name)) this.selectors.set(name, new Element());
     return this.selectors.get(name);
@@ -125,6 +127,71 @@ test("failed birthday requests show an error instead of reporting an empty album
   assert.equal(f.nodes.get("album-empty").hidden, false);
   assert.equal(f.nodes.get("album-empty").textContent, "Login required.");
   assert.equal(f.nodes.get("album-gallery").children.length, 0);
+});
+
+test("first Christmas page is a separate, login-free page with full-size downloads", async () => {
+  const routes = JSON.parse(fs.readFileSync(path.join(root, "staticwebapp.config.json"), "utf8")).routes;
+  assert.equal(routes.find(route => route.route === "/first-christmas").rewrite, "/firstchristmas.html");
+  const html = fs.readFileSync(path.join(root, "firstchristmas.html"), "utf8");
+  assert.doesNotMatch(html, /site-access\.js/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /first-christmas/);
+
+  const dom = documentFixture([], true);
+  const fetched = [];
+  const sandbox = {
+    document: dom.document,
+    navigator: {},
+    location: { href: "https://test.local/first-christmas" },
+    fetch: async url => { fetched.push(url); return { ok: true, blob: async () => "bytes" }; },
+    URL: { createObjectURL: () => "blob:saved", revokeObjectURL() {} },
+    setTimeout() {},
+    FIRST_CHRISTMAS_MEDIA: {
+      zip: "/all.zip",
+      photos: [
+        { thumb: "/t1.webp", url: "/v1.webp", download: "/d1.jpg", fileName: "A-001.jpg" },
+        { thumb: "/t2.webp", url: "/v2.webp", download: "/d2.jpg", fileName: "A-002.jpg" },
+        { type: "video", thumb: "/p3.webp", url: "/c3.mp4", download: "/c3.mp4", fileName: "A-003.mp4" }
+      ]
+    }
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(script("firstchristmas.js"), sandbox);
+
+  const items = dom.nodes.get("xmas-gallery").children[0].children;
+  assert.equal(items.length, 3);
+  assert.equal(items[1].children[0].src, "/t2.webp");
+  assert.equal(items[2].children[1].textContent, "▶ Video");
+  assert.equal(dom.nodes.get("xmas-download-all").href, "/all.zip");
+  assert.equal(dom.nodes.get("xmas-download-all").hidden, false);
+
+  items[1].events.click();
+  const lightbox = dom.nodes.get("xmas-lightbox");
+  assert.equal(lightbox.hidden, false);
+  assert.equal(lightbox.querySelector(".xmas-lightbox__image").src, "/v2.webp");
+  const download = lightbox.querySelector(".xmas-lightbox__download");
+  assert.equal(download.href, "/d2.jpg");
+  assert.equal(download.download, "A-002.jpg");
+
+  const created = [];
+  dom.document.createElement = () => { const element = new Element(); element.click = () => { element.clicked = true; }; created.push(element); return element; };
+  let prevented = false;
+  await download.events.click({ preventDefault: () => { prevented = true; } });
+  await settle();
+  assert.equal(prevented, true);
+  assert.deepEqual(fetched, ["/d2.jpg"]);
+  const saver = created.find(element => element.href === "blob:saved");
+  assert.equal(saver.download, "A-002.jpg");
+  assert.equal(saver.clicked, true);
+
+  items[2].events.click();
+  const video = lightbox.querySelector(".xmas-lightbox__video");
+  assert.equal(video.src, "/c3.mp4");
+  assert.equal(video.hidden, false);
+  assert.equal(lightbox.querySelector(".xmas-lightbox__image").hidden, true);
+  assert.equal(download.textContent, "Download video");
+  lightbox.querySelector(".xmas-lightbox__close").events.click();
+  assert.equal(video.paused, true);
+  assert.equal(video.src, undefined);
 });
 
 test("existing album URLs continue to use the original photos API", async () => {

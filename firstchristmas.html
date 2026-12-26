@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MNEW54SWR1"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MNEW54SWR1');</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="description" content="Avika's first Christmas — view and download every photo." />
+  <meta property="og:title" content="Avika’s First Christmas" />
+  <meta property="og:description" content="Twinkling lights, cozy cuddles, and our littlest gift. View and download every photo." />
+  <meta property="og:type" content="website" />
+  <title>Avika’s First Christmas</title>
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://shravekjourneyphotos.blob.core.windows.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/firstchristmas.css" />
+</head>
+<body>
+  <nav class="xmas-nav">
+    <span class="xmas-nav__logo">Shravek</span>
+    <div class="xmas-nav__links">
+      <a id="xmas-download-all-nav" href="#" hidden>Download all</a>
+      <button id="xmas-share" type="button">Share</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="xmas-hero" id="xmas-hero">
+      <div class="xmas-hero__content">
+        <p class="xmas-eyebrow">December 2026 · Avika</p>
+        <h1>Avika’s First<br /><em>Christmas</em></h1>
+        <p>Twinkling lights, cozy cuddles, and our littlest gift celebrating her very first Christmas with the family who loves her most.</p>
+        <div class="xmas-hero__actions">
+          <a href="#xmas-photos" class="xmas-button">View the photos</a>
+          <a id="xmas-download-all" class="xmas-button xmas-button--solid" href="#" hidden>Download all photos</a>
+        </div>
+        <p class="xmas-status" id="xmas-status" aria-live="polite"></p>
+      </div>
+    </header>
+
+    <section class="xmas-section" id="xmas-photos" aria-labelledby="xmas-gallery-title">
+      <div class="xmas-section__heading">
+        <p class="xmas-eyebrow">Our first Christmas as three</p>
+        <h2 id="xmas-gallery-title">Every little moment</h2>
+        <p id="xmas-count">Tap any photo to view it full size and download it.</p>
+      </div>
+      <div class="xmas-gallery" id="xmas-gallery"></div>
+    </section>
+  </main>
+
+  <div class="xmas-lightbox" id="xmas-lightbox" role="dialog" aria-modal="true" aria-label="Christmas photo" hidden>
+    <button class="xmas-lightbox__close" type="button" aria-label="Close photo">&times;</button>
+    <button class="xmas-lightbox__arrow xmas-lightbox__arrow--previous" type="button" aria-label="Previous photo">&#8249;</button>
+    <img class="xmas-lightbox__image" alt="" />
+    <video class="xmas-lightbox__video" controls playsinline preload="metadata" hidden></video>
+    <button class="xmas-lightbox__arrow xmas-lightbox__arrow--next" type="button" aria-label="Next photo">&#8250;</button>
+    <div class="xmas-lightbox__bar">
+      <span class="xmas-lightbox__counter" aria-live="polite"></span>
+      <a class="xmas-lightbox__download" href="#" download>Download photo</a>
+    </div>
+  </div>
+
+  <footer class="xmas-footer">
+    <p class="xmas-footer__logo">Shravek</p>
+    <p>Our sweetest gift, wrapped in love. Merry Christmas, Avika.</p>
+  </footer>
+
+  <script src="js/firstchristmas-media.js"></script>
+  <script src="js/firstchristmas.js"></script>
+</body>
+</html>

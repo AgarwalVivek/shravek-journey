@@ -1,0 +1,343 @@
+:root {
+  --xmas-ink: #1f2622;
+  --xmas-red: #a8323e;
+  --xmas-gold: #e7c98a;
+  --xmas-green: #16201a;
+  --xmas-cream: #fbf6ef;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  color: var(--xmas-ink);
+  background: var(--xmas-cream);
+}
+
+.xmas-nav {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.35rem clamp(1.25rem, 5vw, 4rem);
+  color: #fff;
+}
+
+.xmas-nav__logo {
+  font-family: var(--ff-serif);
+  font-size: 1.4rem;
+  letter-spacing: 0.12em;
+}
+
+.xmas-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.xmas-nav__links a,
+.xmas-nav__links button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: 500 0.65rem var(--ff-sans);
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.xmas-nav__links [hidden] {
+  display: none;
+}
+
+.xmas-hero {
+  min-height: 88vh;
+  display: grid;
+  place-items: center;
+  padding: 8rem 1.5rem 5rem;
+  color: #fff;
+  text-align: center;
+  background:
+    linear-gradient(rgba(14, 26, 19, 0.45), rgba(14, 22, 17, 0.8)),
+    var(--xmas-hero-image, linear-gradient(135deg, #2b3d31, #6e1f28)) center 40% / cover;
+}
+
+.xmas-hero__content {
+  max-width: 760px;
+}
+
+.xmas-eyebrow {
+  color: var(--xmas-red);
+  font-size: 0.67rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.xmas-hero .xmas-eyebrow {
+  color: var(--xmas-gold);
+}
+
+.xmas-hero h1 {
+  margin: 1rem 0 1.4rem;
+  font-family: var(--ff-serif);
+  font-size: clamp(3.6rem, 11vw, 7.5rem);
+  font-weight: 300;
+  line-height: 0.85;
+}
+
+.xmas-hero h1 em {
+  color: var(--xmas-gold);
+  font-weight: 300;
+}
+
+.xmas-hero__content > p:not(.xmas-eyebrow, .xmas-status) {
+  max-width: 580px;
+  margin: 0 auto;
+  color: rgba(255, 255, 255, 0.82);
+  font-family: var(--ff-serif);
+  font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+  font-style: italic;
+}
+
+.xmas-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-top: 2rem;
+}
+
+.xmas-button {
+  display: inline-block;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.xmas-button--solid {
+  border-color: var(--xmas-red);
+  background: var(--xmas-red);
+}
+
+.xmas-button[hidden] {
+  display: none;
+}
+
+.xmas-status {
+  min-height: 1.5em;
+  margin-top: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.72rem;
+}
+
+.xmas-section {
+  padding: clamp(4rem, 8vw, 7rem) clamp(0.75rem, 3vw, 3rem);
+}
+
+.xmas-section__heading {
+  max-width: 720px;
+  margin: 0 auto 3rem;
+  text-align: center;
+}
+
+.xmas-section__heading h2 {
+  margin: 0.35rem 0 0.8rem;
+  font-family: var(--ff-serif);
+  font-size: clamp(2.6rem, 7vw, 5rem);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.xmas-section__heading > p:last-child {
+  color: #6c706a;
+}
+
+.xmas-gallery {
+  max-width: 1500px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.xmas-gallery__item {
+  position: relative;
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #e9e0d3;
+  cursor: zoom-in;
+}
+
+.xmas-gallery__item img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.xmas-gallery__item:hover img {
+  transform: scale(1.03);
+}
+
+.xmas-gallery__badge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(14, 22, 17, 0.75);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.xmas-lightbox {
+  position: fixed;
+  z-index: 5000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem 5rem 4.5rem;
+  background: rgba(8, 12, 10, 0.97);
+}
+
+.xmas-lightbox[hidden] {
+  display: none;
+}
+
+.xmas-lightbox__image,
+.xmas-lightbox__video {
+  max-width: 100%;
+  max-height: calc(100vh - 7rem);
+  object-fit: contain;
+}
+
+.xmas-lightbox__image[hidden],
+.xmas-lightbox__video[hidden] {
+  display: none;
+}
+
+.xmas-lightbox__close,
+.xmas-lightbox__arrow {
+  position: absolute;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.xmas-lightbox__close {
+  top: 1rem;
+  right: 1.25rem;
+  font-size: 2.2rem;
+}
+
+.xmas-lightbox__arrow {
+  top: 50%;
+  font-size: 3.5rem;
+  transform: translateY(-50%);
+}
+
+.xmas-lightbox__arrow--previous {
+  left: 1.25rem;
+}
+
+.xmas-lightbox__arrow--next {
+  right: 1.25rem;
+}
+
+.xmas-lightbox__bar {
+  position: absolute;
+  bottom: 1rem;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.xmas-lightbox__counter {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+}
+
+.xmas-lightbox__download {
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--xmas-red);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.xmas-footer {
+  padding: 3rem 1rem;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  background: var(--xmas-green);
+}
+
+.xmas-footer__logo {
+  margin-bottom: 0.5rem;
+  color: var(--xmas-gold);
+  font-family: var(--ff-serif);
+  font-size: 1.45rem;
+  letter-spacing: 0.12em;
+}
+
+.xmas-footer p:last-child {
+  font-family: var(--ff-serif);
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .xmas-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .xmas-hero {
+    min-height: 80vh;
+  }
+
+  .xmas-lightbox {
+    padding: 3.5rem 0.5rem 4.5rem;
+  }
+
+  .xmas-lightbox__arrow {
+    font-size: 2.6rem;
+  }
+
+  .xmas-lightbox__arrow--previous {
+    left: 0.25rem;
+  }
+
+  .xmas-lightbox__arrow--next {
+    right: 0.25rem;
+  }
+}
