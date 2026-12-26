@@ -1,10 +1,13 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$SourcePath,
+    [string[]]$SourcePath,
 
     [string]$StorageAccount = 'shravekjourneyphotos',
     [string]$Container = 'photos',
-    [string]$BlobPrefix = 'first-christmas-2026'
+    [string]$BlobPrefix = 'first-christmas-2026',
+
+    # Upload only files not already in storage. Use only when earlier items keep their order.
+    [switch]$SkipExisting
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,10 +22,17 @@ $ffmpeg = if ($ffmpegCommand) { $ffmpegCommand.Source } else {
         Select-Object -First 1 -ExpandProperty FullName
 }
 
-$sources = Get-ChildItem -LiteralPath $SourcePath -File |
-    Where-Object { $_.Extension -match '^\.(jpe?g|png|heic|mp4|mov)$' } |
-    Sort-Object Name
-if (-not $sources) { throw "No photos found in $SourcePath" }
+function Get-NaturalSortKey([string]$Name) {
+    return [regex]::Replace($Name.ToLowerInvariant(), '\d+', { param($match) $match.Value.PadLeft(20, '0') })
+}
+
+$sources = foreach ($path in $SourcePath) {
+    if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Source folder not found: $path" }
+    Get-ChildItem -LiteralPath $path -File |
+        Where-Object { $_.Extension -match '^\.(jpe?g|png|heic|mp4|mov)$' } |
+        Sort-Object @{ Expression = { Get-NaturalSortKey $_.Name } }, Name
+}
+if (-not $sources) { throw "No photos found in $($SourcePath -join ', ')" }
 if (($sources | Where-Object Extension -match '^\.(mp4|mov)$') -and -not $ffmpeg) { throw 'FFmpeg is required to process videos.' }
 
 $dirs = @{}
@@ -93,19 +103,41 @@ Compress-Archive -Path (Join-Path $dirs.download '*') -DestinationPath $zipPath 
 $storageKey = az storage account keys list --account-name $StorageAccount --query '[0].value' -o tsv
 if (-not $storageKey) { throw "Unable to retrieve the storage key for $StorageAccount." }
 
+$existing = @{}
+if ($SkipExisting) {
+    az storage blob list --account-name $StorageAccount --account-key $storageKey --container-name $Container `
+        --prefix "$BlobPrefix/" --num-results '*' --query '[].name' -o tsv --only-show-errors |
+        ForEach-Object { $existing[$_] = $true }
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to list existing blobs.' }
+}
+
+function Get-UploadSource([string]$Kind) {
+    if (-not $SkipExisting) { return $dirs[$Kind] }
+    $stage = Join-Path $workPath "upload\$Kind"
+    Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $stage | Out-Null
+    Get-ChildItem $dirs[$Kind] -File |
+        Where-Object { -not $existing["$BlobPrefix/$Kind/$($_.Name)"] } |
+        Copy-Item -Destination $stage
+    return $stage
+}
+
 foreach ($kind in 'thumb', 'view') {
+    $source = Get-UploadSource $kind
+    if (-not (Get-ChildItem $source -File)) { continue }
     az storage blob upload-batch --account-name $StorageAccount --account-key $storageKey `
-        --destination $Container --destination-path "$BlobPrefix/$kind" --source $dirs[$kind] `
+        --destination $Container --destination-path "$BlobPrefix/$kind" --source $source `
         --overwrite true --content-cache-control 'public, max-age=31536000, immutable' --only-show-errors -o none
     if ($LASTEXITCODE -ne 0) { throw "Upload failed for $kind images." }
 }
 
+$downloadSource = Get-UploadSource 'download'
 foreach ($type in 'jpg', 'mp4') {
-    $files = Get-ChildItem $dirs.download -Filter "*.$type"
+    $files = Get-ChildItem $downloadSource -Filter "*.$type"
     if (-not $files) { continue }
     $contentType = if ($type -eq 'jpg') { 'image/jpeg' } else { 'video/mp4' }
     az storage blob upload-batch --account-name $StorageAccount --account-key $storageKey `
-        --destination $Container --destination-path "$BlobPrefix/download" --source $dirs.download --pattern "*.$type" `
+        --destination $Container --destination-path "$BlobPrefix/download" --source $downloadSource --pattern "*.$type" `
         --overwrite true --content-disposition 'attachment' --content-type $contentType `
         --content-cache-control 'public, max-age=31536000, immutable' --only-show-errors -o none
     if ($LASTEXITCODE -ne 0) { throw "Upload failed for $type downloads." }

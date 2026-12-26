@@ -89,11 +89,15 @@ not linked from the site and anyone with the link can view it without logging
 in. Visitors can open each photo full screen, download it as a full-quality
 JPEG, or download every photo as one ZIP.
 
-To publish or replace the photos from a folder of camera JPEGs:
+To publish or replace the photos from one or more folders (processed in the
+order given, each in natural filename order):
 
 ```powershell
-.\sync-first-christmas.ps1 -SourcePath 'C:\path\to\christmas-photos'
+.\sync-first-christmas.ps1 -SourcePath 'C:\path\to\camera-photos', 'C:\path\to\whatsapp-photos'
 ```
+
+When only appending new photos after the existing ones, add `-SkipExisting` to
+upload just the new files (the ZIP and photo list are always refreshed).
 
 The script strips camera/GPS metadata, creates thumbnail, viewing and download
 sizes, uploads them and the ZIP under `first-christmas-2026/` in the public
