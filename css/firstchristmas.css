@@ -236,10 +236,10 @@ body {
 
 .xmas-story__candid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: center;
   gap: clamp(1.25rem, 5vw, 4rem);
-  max-width: 48rem;
+  max-width: 56rem;
   margin: clamp(2rem, 5vw, 4rem) auto 0;
   padding: clamp(0.75rem, 2vw, 1.5rem);
   border-radius: 0.75rem;
